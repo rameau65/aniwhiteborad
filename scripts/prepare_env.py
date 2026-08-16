@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
 """
-流式笔迹动画 - 环境引导脚本
+스트리밍 필기 애니메이션 - 환경 부팅 스크립트
 
-职责：
-  1. 在 skill 目录下建立隔离的 Python 虚拟环境（已存在则复用）
-  2. 核对运行所需的第三方库是否可导入
-  3. 自动补齐缺失的库
-  4. 末行打印 ENV_PY=<解释器路径>，供上层调用方捕获
+책임:
+  1. 존재하다 skill 디렉터리 아래에 격리 만들기 Python 가상 환경(이미 존재하는 경우 재사용)
+  2. 작업에 필요한 타사 라이브러리를 가져올 수 있는지 확인
+  3. 누락된 라이브러리 자동 완성
+  4. 마지막 줄 인쇄 ENV_PY=<통역사 경로>,상위 계층 호출자가 캡처할 수 있도록
 
-用法：
-  python prepare_env.py          # 建环境 + 补依赖，输出 ENV_PY
-  python prepare_env.py --check  # 仅探测，缺东西就以非零码退出
+용법:
+  python prepare_env.py          # 구축된 환경 + 종속성 보완, 출력 ENV_PY
+  python prepare_env.py --check  # 감지만 수행, 누락된 경우 0이 아닌 코드로 종료
 """
 from __future__ import annotations
 
@@ -20,21 +20,21 @@ import sys
 import venv
 from pathlib import Path
 
-# skill 根目录 = 本脚本向上两级
+# skill 루트 디렉터리 = 이 스크립트는 두 단계 위로 올라갑니다.
 SKILL_ROOT = Path(__file__).resolve().parent.parent
 VENV_ROOT = SKILL_ROOT / ".venv"
 
-# 解释器导入名 -> pip 安装名
+# 통역사 가져오기 이름 -> pip 설치 이름
 DEPS: dict[str, str] = {
     "cv2": "opencv-python",
     "numpy": "numpy",
-    "av": "av",  # PyAV：纯 pip 安装的 H.264 编码，无需系统 ffmpeg
-    "PIL": "Pillow",  # render_annotation_preview.py 画区域编号预览图（含中文标签）
+    "av": "av",  # PyAV:순수한 pip 설치됨 H.264 코딩, 시스템 불필요 ffmpeg
+    "PIL": "Pillow",  # render_annotation_preview.py 도면 영역 번호 미리보기(중국어 레이블 포함)
 }
 
 
 def interpreter_path() -> Path:
-    """虚拟环境里的 python 可执行文件位置（跨平台）。"""
+    """가상 환경에서 python 실행 가능 위치(크로스 플랫폼)"""
     if sys.platform.startswith("win"):
         return VENV_ROOT / "Scripts" / "python.exe"
     return VENV_ROOT / "bin" / "python"
@@ -43,16 +43,16 @@ def interpreter_path() -> Path:
 def ensure_venv(check_only: bool) -> Path:
     py = interpreter_path()
     if VENV_ROOT.exists() and py.exists():
-        print(f"[ok] 复用现有虚拟环境: {VENV_ROOT}")
+        print(f"[ok] 기존 가상 환경 재사용: {VENV_ROOT}")
         return py
 
     if check_only:
-        print(f"[err] 虚拟环境尚未建立: {VENV_ROOT}")
+        print(f"[err] 아직 가상환경이 구축되지 않았습니다.: {VENV_ROOT}")
         sys.exit(1)
 
-    print(f"[..] 建立虚拟环境: {VENV_ROOT}")
+    print(f"[..] 가상 환경 만들기: {VENV_ROOT}")
     venv.create(str(VENV_ROOT), with_pip=True)
-    print("[ok] 虚拟环境就绪")
+    print("[ok] 가상 환경 준비")
     return py
 
 
@@ -67,16 +67,16 @@ def can_import(py: Path, import_name: str) -> bool:
 def install(py: Path, packages: list[str]) -> bool:
     if not packages:
         return True
-    print(f"[..] 安装依赖: {', '.join(packages)}")
+    print(f"[..] 종속성 설치: {', '.join(packages)}")
     res = subprocess.run(
         [str(py), "-m", "pip", "install", "--quiet", *packages],
         capture_output=True,
         text=True,
     )
     if res.returncode != 0:
-        print(f"[err] 安装失败:\n{res.stderr}")
+        print(f"[err] 설치 실패:\n{res.stderr}")
         return False
-    print("[ok] 依赖安装完成")
+    print("[ok] 종속성 설치가 완료되었습니다.")
     return True
 
 
@@ -95,12 +95,12 @@ def main() -> None:
 
     if missing:
         if check_only:
-            print(f"\n缺 {len(missing)} 个依赖: {', '.join(missing)}")
+            print(f"\n부족 {len(missing)} 의존: {', '.join(missing)}")
             sys.exit(1)
         if not install(py, missing):
             sys.exit(1)
 
-    # 末行：供调用方捕获的约定输出
+    # 마지막 줄: 호출자가 캡처하도록 합의된 출력
     print(f"\nENV_PY={py}")
 
 
